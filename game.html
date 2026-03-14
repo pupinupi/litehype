@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Литвин. Путь к хайпу — Игра</title>
+<style>
+  body {
+    margin:0;
+    font-family: Arial,sans-serif;
+    background:#111;
+    color:#fff;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  #board-container {
+    position: relative;
+    width: 1024px;
+    height: 1024px;
+    margin-top: 20px;
+    border: 5px solid #00bfff;
+    box-shadow: 0 0 20px #00bfff;
+  }
+  #board {
+    width:100%;
+    height:100%;
+  }
+  .token {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border-radius:50%;
+    border:2px solid #fff;
+    transition: all 0.5s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+    color:#111;
+    font-size:18px;
+  }
+  #dice {
+    margin-top: 20px;
+    font-size: 20px;
+    padding: 10px 20px;
+    cursor:pointer;
+    border:none;
+    border-radius:5px;
+    background-color:#00bfff;
+    color:white;
+  }
+  #hype-board {
+    margin-top: 20px;
+    width: 1024px;
+    display:flex;
+    justify-content: space-around;
+  }
+  .hype-bar {
+    width: 200px;
+    height: 20px;
+    background:#222;
+    border-radius: 10px;
+    overflow:hidden;
+    box-shadow:0 0 5px #00bfff;
+  }
+  .hype-fill {
+    height:100%;
+    background:#00bfff;
+    width:0%;
+    transition: width 0.5s;
+  }
+  .popup {
+    position: absolute;
+    top: 50%;
+    left:50%;
+    transform: translate(-50%,-50%);
+    background:#222;
+    padding:20px;
+    border-radius:10px;
+    border:3px solid #00bfff;
+    text-align:center;
+    z-index:1000;
+    display:none;
+    box-shadow:0 0 20px #00bfff;
+  }
+  .popup button {
+    margin-top:10px;
+    background:#00bfff;
+  }
+</style>
+</head>
+<body>
+
+<h1>Литвин. Путь к хайпу</h1>
+
+<div id="board-container">
+  <img src="board.jpg" id="board" alt="Board">
+</div>
+
+<button id="dice">Бросить кубик</button>
+
+<div id="hype-board"></div>
+
+<div id="popup" class="popup"></div>
+
+<script>
+const username = localStorage.getItem('username') || 'Игрок';
+const color = localStorage.getItem('color') || 'yellow';
+let playerHype = 0;
+let playerPos = 0;
+
+// Массив клеток с координатами
+const cells = [
+  {name:"Старт", x:91, y:583, type:"start", value:0},
+  {name:"+3 хайп", x:91, y:442, type:"hype", value:3},
+  {name:"3 хайп", x:86, y:329, type:"hype", value:3},
+  {name:"+2 хайп", x:86, y:218, type:"hype", value:2},
+  {name:"Скандал", x:88, y:119, type:"scandal"},
+  {name:"Риск", x:207, y:94, type:"risk"},
+  {name:"+2 хайп", x:326, y:80, type:"hype", value:2},
+  {name:"Скандал", x:497, y:91, type:"scandal"},
+  {name:"+3 хайп", x:627, y:91, type:"hype", value:3},
+  {name:"+5 хайп", x:776, y:88, type:"hype", value:5},
+  {name:"-8 хайп", x:898, y:127, type:"hype", value:-8},
+  {name:"-15 хайп", x:912, y:243, type:"skip"},
+  {name:"+3 хайп", x:914, y:345, type:"hype", value:3},
+  {name:"Риск", x:906, y:456, type:"risk"},
+  {name:"+3 хайп", x:901, y:558, type:"hype", value:3},
+  {name:"Пропусти ход", x:776, y:588, type:"skip"},
+  {name:"+2 хайп", x:630, y:594, type:"hype", value:2},
+  {name:"Скандал", x:494, y:586, type:"scandal"},
+  {name:"+8 хайп", x:354, y:583, type:"hype", value:8},
+  {name:"-10 хайп", x:215, y:586, type:"hype", value:-10}
+];
+
+// Создаем фишку
+const token = document.createElement('div');
+token.className = 'token';
+token.style.background=color;
+token.innerText = 'P';
+document.getElementById('board-container').appendChild(token);
+moveToken(playerPos);
+
+// Обновление шкалы хайпа
+const hypeBar = document.createElement('div');
+hypeBar.className='hype-bar';
+const hypeFill = document.createElement('div');
+hypeFill.className='hype-fill';
+hypeBar.appendChild(hypeFill);
+document.getElementById('hype-board').appendChild(hypeBar);
+
+function moveToken(pos){
+  token.style.left = (cells[pos].x-20)+'px';
+  token.style.top = (cells[pos].y-20)+'px';
+}
+
+// Обработка клетки
+function handleCell(pos){
+  const cell = cells[pos];
+  const popup = document.getElementById('popup');
+
+  if(cell.type==='hype'){
+    playerHype += cell.value;
+    if(playerHype<0) playerHype=0;
+    hypeFill.style.width = Math.min(playerHype,70)/70*100+'%';
+  } else if(cell.type==='skip'){
+    alert('Пропусти ход!');
+  } else if(cell.type==='risk'){
+    const roll = Math.floor(Math.random()*6)+1;
+    if(roll<=3) {playerHype-=5; if(playerHype<0) playerHype=0;}
+    else playerHype+=5;
+    alert('Риск! Выпало: '+roll+'\nХайп теперь: '+playerHype);
+    hypeFill.style.width = Math.min(playerHype,70)/70*100+'%';
+  } else if(cell.type==='scandal'){
+    const scandals = [
+      'Перегрел аудиторию 🔥 -1 хайп',
+      'Громкий заголовок 🫣 -2 хайп',
+      'Это монтаж 😱 -3 хайп',
+      'Меня взломали #️⃣ -3 хайп всем',
+      'Подписчики в шоке 😮 -4 хайп',
+      'Удаляй пока не поздно 🤫 -5 хайп',
+      'Это контент, вы не понимаете 🙄 -5 хайп и пропусти ход'
+    ];
+    const choice = scandals[Math.floor(Math.random()*scandals.length)];
+    alert('Скандал!\n'+choice);
+  }
+}
+
+// Бросок кубика
+document.getElementById('dice').addEventListener('click',()=>{
+  const roll = Math.floor(Math.random()*6)+1;
+  alert('Выпало число: '+roll);
+  for(let i=0;i<roll;i++){
+    playerPos = (playerPos+1)%cells.length;
+    moveToken(playerPos);
+  }
+  handleCell(playerPos);
+
+  if(playerHype>=70){
+    alert('Поздравляем! Вы набрали 70 хайпа и выиграли!');
+    document.getElementById('dice').disabled=true;
+  }
+});
+</script>
+</body>
+</html>
